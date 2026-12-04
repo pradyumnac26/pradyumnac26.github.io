@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
   pageTitle: Pradyumna Chippigiri
-  pageTitleSuffix: ""
+  pageTitleSuffix: " | Pradyumna Chippigiri"
   enableSPA: true
   enablePopovers: true
   analytics:
@@ -13,6 +13,7 @@ configuration:
     - private
     - templates
     - .obsidian
+    - Clippings
   theme:
     fontOrigin: local
     cdnCaching: true
@@ -146,6 +147,9 @@ plugins:
     options:
       enableSiteMap: true
       enableRSS: true
+      rssLimit: null
+      enableLlmsTxt: true
+      llmsTxtSummary: Pradyumna Chippigiri's second brain, a living knowledge base of notes on AI, LLMs, distributed systems, and engineering.
   - source: "@quartz-community/favicon"
     enabled: true
   - source: "@quartz-community/og-image"

@@ -1,4 +1,7 @@
 ---
+title: Bronze, Silver, Gold layers in data engineering
+aliases:
+  - bronze,-silver,-gold-layers-in-data-engineering
 categories:
   - Engineering
 topics:

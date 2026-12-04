@@ -1,0 +1,78 @@
+diff --git a/node_modules/@quartz-community/content-index/dist/index.js b/node_modules/@quartz-community/content-index/dist/index.js
+index 5f7d374..97808ed 100644
+--- a/node_modules/@quartz-community/content-index/dist/index.js
++++ b/node_modules/@quartz-community/content-index/dist/index.js
+@@ -2285,6 +2285,31 @@ function generateSiteMap(cfg, idx) {
+   const urls = Array.from(idx).map(([slug2, content]) => createURLEntry(simplifySlug(slug2), content)).join("");
+   return `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`;
+ }
++const isRssNote = ([slug2, content]) => typeof content.filePath === "string" && content.filePath.endsWith(".md") && slug2 !== "index" && !slug2.endsWith("/index") && !slug2.startsWith("tags/") && !slug2.startsWith("topics/") && !slug2.startsWith("clippings/");
++function generateLlmsTxt(cfg, idx, options) {
++  const base = cfg.baseUrl ?? "";
++  const oneLine = (s) => (s ?? "").replace(/\s+/g, " ").trim();
++  const groups = /* @__PURE__ */ new Map();
++  const notes = Array.from(idx).filter(isRssNote).sort(([, a], [, b]) => a.title.localeCompare(b.title));
++  for (const [slug2, content] of notes) {
++    const cats = [].concat(content.categories ?? []).filter(Boolean);
++    const group = cats.length > 0 ? String(cats[0]) : "Other";
++    const desc = oneLine(content.description);
++    const line = `- [${oneLine(content.title)}](https://${joinSegments(base, encodeURI(simplifySlug(slug2)))})${desc ? `: ${desc}` : ""}`;
++    if (!groups.has(group)) groups.set(group, []);
++    groups.get(group).push(line);
++  }
++  const sections = Array.from(groups.keys()).sort((a, b) => a === "Other" ? 1 : b === "Other" ? -1 : a.localeCompare(b)).map((group) => `## ${group}
++
++${groups.get(group).join("\n")}`);
++  const summary = options.llmsTxtSummary ? `
++> ${oneLine(options.llmsTxtSummary)}
++` : "";
++  return `# ${cfg.pageTitle ?? ""}
++${summary}
++${sections.join("\n\n")}
++`;
++}
+ function generateRSSFeed(cfg, idx, options, limit) {
+   const base = cfg.baseUrl ?? "";
+   const pageTitle = cfg.pageTitle ?? "";
+@@ -2297,7 +2322,7 @@ function generateRSSFeed(cfg, idx, options, limit) {
+     <description><![CDATA[ ${content.richContent ?? content.description} ]]></description>
+     <pubDate>${content.date?.toUTCString()}</pubDate>
+   </item>`;
+-  const items = Array.from(idx).sort(([_2, f1], [__, f2]) => {
++  const items = Array.from(idx).filter(isRssNote).sort(([_2, f1], [__, f2]) => {
+     if (f1.date && f2.date) {
+       return f2.date.getTime() - f1.date.getTime();
+     } else if (f1.date && !f2.date) {
+@@ -2342,7 +2367,8 @@ var ContentIndex = (opts) => {
+           content: text2 ?? "",
+           richContent: options.rssFullHtml && !isEncrypted ? escapeHTML(toHtml(tree, { allowDangerousHtml: true })) : void 0,
+           date,
+-          description: data.description ?? ""
++          description: data.description ?? "",
++          categories: frontmatter.categories
+         });
+       }
+     }
+@@ -2367,11 +2393,22 @@ var ContentIndex = (opts) => {
+         })
+       );
+     }
++    if (options.enableLlmsTxt) {
++      outputs.push(
++        await write({
++          ctx,
++          content: generateLlmsTxt(cfg, linkIndex, options),
++          slug: "llms",
++          ext: ".txt"
++        })
++      );
++    }
+     const fp = joinSegments("static", "contentIndex");
+     const simplifiedIndex = Object.fromEntries(
+       Array.from(linkIndex).map(([slug2, content2]) => {
+         delete content2.description;
+         delete content2.date;
++        delete content2.categories;
+         return [slug2, content2];
+       })
+     );

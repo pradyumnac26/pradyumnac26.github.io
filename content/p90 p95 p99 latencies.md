@@ -1,4 +1,7 @@
 ---
+title: p90, p95, p99 latencies
+aliases:
+  - p90,-p95,-p99-latencies
 categories:
   - Engineering
 topics:
